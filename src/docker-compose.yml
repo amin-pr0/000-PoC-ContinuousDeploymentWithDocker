@@ -1,0 +1,34 @@
+services:
+  # Simulated VM 1
+  dind-1:
+    image: docker:27.1-dind
+    privileged: true
+    hostname: vm1-daemon # Important to verify the routing !
+    environment:
+      - DOCKER_TLS_CERTDIR=
+    command: ["--host=tcp://0.0.0.0:2375"]
+
+  # Simulated VM 2
+  dind-2:
+    image: docker:27.1-dind
+    privileged: true
+    hostname: vm2-daemon # Important to verify the routing !
+    environment:
+      - DOCKER_TLS_CERTDIR=
+    command: ["--host=tcp://0.0.0.0:2375"]
+
+  # The Load Balancer
+  haproxy:
+    image: haproxy:alpine
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro # The ':ro' stands for read only :) !
+    depends_on:
+      - dind-1
+      - dind-2
+
+  # The Deployment Client
+  client:
+    image: docker:27.1-cli
+    command: tail -f /dev/null # Keeps the container running
+    depends_on:
+      - haproxy
